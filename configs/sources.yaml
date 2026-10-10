@@ -1,0 +1,28 @@
+api:
+  base_url: "https://api.fda.gov/drug/label.json"
+  product_type: "HUMAN PRESCRIPTION DRUG"
+  candidates: 10   # nombre de notices récentes examinées pour chaque principe actif
+
+principes_actifs:
+  diabete:
+    - METFORMIN HYDROCHLORIDE
+    - GLIMEPIRIDE
+    - GLIPIZIDE
+    - PIOGLITAZONE HYDROCHLORIDE
+    - EMPAGLIFLOZIN
+  hypertension:
+    - LISINOPRIL
+    - LOSARTAN POTASSIUM
+    - AMLODIPINE BESYLATE
+    - METOPROLOL TARTRATE
+    - HYDROCHLOROTHIAZIDE
+  dyslipidemie:
+    - ATORVASTATIN CALCIUM
+    - SIMVASTATIN
+    - ROSUVASTATIN CALCIUM
+    - EZETIMIBE
+  anticoagulation:
+    - WARFARIN SODIUM
+    - APIXABAN
+    - RIVAROXABAN
+    - CLOPIDOGREL BISULFATE
