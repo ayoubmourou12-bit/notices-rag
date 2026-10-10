@@ -31,24 +31,31 @@ def normalize_text(text: str) -> str:
     return text.strip()
 
 
-def stems(line: str) -> set[str]:
-    """Mots importants d'une puce (4 lettres ou plus), réduits à leurs 6 premières lettres."""
-    return {w[:6] for w in re.findall(r"[a-z]{4,}", line.lower())}
+def tokens(line: str) -> tuple[set[str], set[str]]:
+    """Mots importants (6 premières lettres) et nombres d'une puce, sans le renvoi final."""
+    line = CODE_END.sub("", line.lower())
+    words = {w[:6] for w in re.findall(r"[a-z]{4,}", line)}
+    numbers = set(re.findall(r"\d+(?:\.\d+)?", line))
+    return words, numbers
 
 
 def drop_summary_bullets(text: str) -> tuple[str, list[str]]:
-    """Retire une puce-résumé seulement si une puce complète plus haut la contient."""
+    """Retire une puce-résumé seulement si une puce complète plus haut la contient,
+    mots ET nombres compris."""
     kept, dropped, full_bullets = [], [], []
     for line in text.split("\n"):
         if line.startswith("- "):
             body = line[2:]
-            s = stems(body)
+            words, nums = tokens(body)
             if CODE_END.search(body):  # puce finissant par un renvoi nu : candidate résumé
-                if len(s) >= 2 and any(len(s & f) / len(s) >= 0.8 for f in full_bullets):
+                if len(words) >= 2 and any(
+                    len(words & fw) / len(words) >= 0.8 and nums <= fn
+                    for fw, fn in full_bullets
+                ):
                     dropped.append(line)
                     continue
             else:
-                full_bullets.append(s)
+                full_bullets.append((words, nums))
         kept.append(line)
     return "\n".join(kept), dropped
 
@@ -78,7 +85,9 @@ def main(config_path: str = "configs/sources.yaml") -> None:
             if titles and not stripped:
                 print(f"  [titre non retiré] {doc_id} / {name}")
             text = normalize_text(text)
-            text, dropped = drop_summary_bullets(text)
+            dropped = []
+            if spec.get("dedoublonner_resume"):
+               text, dropped = drop_summary_bullets(text)
             for line in dropped:
                 print(f"  [résumé retiré] {doc_id} / {name} : {line[:70]}")
             sections[name] = text

@@ -35,10 +35,11 @@ sections:
     titres: ["INDICATIONS AND USAGE", "INDICATIONS & USAGE", "INDICATIONS"]
   dosage_and_administration:
     champs: [dosage_and_administration]
-    titres: ["DOSAGE AND ADMINISTRATION", "DOSAGE & ADMINISTRATION"]
+    titres: ["DOSAGE AND ADMINISTRATION"]
   contraindications:
     champs: [contraindications]
     titres: ["CONTRAINDICATIONS"]
+    dedoublonner_resume: true
   warnings_and_cautions:
     champs: [warnings_and_cautions, warnings]
     titres: ["WARNINGS AND PRECAUTIONS", "WARNINGS"]
