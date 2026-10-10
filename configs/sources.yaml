@@ -26,3 +26,31 @@ principes_actifs:
     - APIXABAN
     - RIVAROXABAN
     - CLOPIDOGREL BISULFATE
+
+sections:
+  boxed_warning:
+    champs: [boxed_warning]
+  indications_and_usage:
+    champs: [indications_and_usage]
+    titres: ["INDICATIONS AND USAGE", "INDICATIONS & USAGE", "INDICATIONS"]
+  dosage_and_administration:
+    champs: [dosage_and_administration]
+    titres: ["DOSAGE AND ADMINISTRATION", "DOSAGE & ADMINISTRATION"]
+  contraindications:
+    champs: [contraindications]
+    titres: ["CONTRAINDICATIONS"]
+  warnings_and_cautions:
+    champs: [warnings_and_cautions, warnings]
+    titres: ["WARNINGS AND PRECAUTIONS", "WARNINGS"]
+  adverse_reactions:
+    champs: [adverse_reactions]
+    titres: ["ADVERSE REACTIONS"]
+  drug_interactions:
+    champs: [drug_interactions]
+    titres: ["DRUG INTERACTIONS"]
+  use_in_specific_populations:
+    champs: [use_in_specific_populations]
+    titres: ["USE IN SPECIFIC POPULATIONS"]
+  overdosage:
+    champs: [overdosage]
+    titres: ["OVERDOSAGE"]
