@@ -35,7 +35,7 @@ sections:
     titres: ["INDICATIONS AND USAGE", "INDICATIONS & USAGE", "INDICATIONS"]
   dosage_and_administration:
     champs: [dosage_and_administration]
-    titres: ["DOSAGE AND ADMINISTRATION"]
+    titres: ["DOSAGE AND ADMINISTRATION", "DOSAGE & ADMINISTRATION"]
   contraindications:
     champs: [contraindications]
     titres: ["CONTRAINDICATIONS"]
