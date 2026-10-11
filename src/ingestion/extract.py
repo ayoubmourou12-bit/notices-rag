@@ -64,6 +64,23 @@ def to_iso(date: str) -> str:
     """20260827 -> 2026-08-27"""
     return f"{date[:4]}-{date[4:6]}-{date[6:8]}"
 
+def squash(s: str) -> str:
+    """Texte avec espaces normalisés, pour comparer sans être gêné par la mise en forme."""
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def drop_repeated_elements(parts: list[str], label: str) -> list[str]:
+    """Retire un élément de liste seulement s'il est déjà contenu mot pour mot plus haut."""
+    kept, seen = [], ""
+    for p in parts:
+        flat = squash(p)
+        if flat and flat in seen:
+            print(f"  [élément répété retiré] {label} : {flat[:60]}")
+            continue
+        kept.append(p)
+        seen += " " + flat
+    return kept
+
 
 def main(config_path: str = "configs/sources.yaml") -> None:
     cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
@@ -79,6 +96,7 @@ def main(config_path: str = "configs/sources.yaml") -> None:
             parts = next((rec[c] for c in spec["champs"] if rec.get(c)), None)
             if not parts:
                 continue
+            parts = drop_repeated_elements(parts, f"{doc_id} / {name}")
             text = "\n\n".join(parts)
             titles = spec.get("titres", [])
             text, stripped = strip_title(text, titles)
