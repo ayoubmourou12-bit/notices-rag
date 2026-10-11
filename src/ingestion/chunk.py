@@ -57,10 +57,14 @@ def merge_small(chunks: list[str], min_words: int, hard_cap: int) -> list[str]:
         i += 1
     return chunks
 
-def make_chunk(doc: dict, section: str | None, index: int, body: str, with_context: bool) -> dict:
+def make_chunk(doc: dict, section: str | None, index: int, body: str,
+               with_context: bool, subsection: str | None = None) -> dict:
     text = body
     if with_context:
-        text = f'{doc["principe_actif"].title()} - {section.replace("_", " ")}\n{body}'
+        context = f'{doc["principe_actif"].title()} - {section.replace("_", " ")}'
+        if subsection:
+            context += f" - {subsection}"
+        text = f"{context}\n{body}"
     return {
         "chunk_id": f'{doc["doc_id"]}#{section or "fixed"}#{index:02d}',
         "doc_id": doc["doc_id"],
@@ -68,6 +72,7 @@ def make_chunk(doc: dict, section: str | None, index: int, body: str, with_conte
         "principe_actif": doc["principe_actif"],
         "classe": doc["classe"],
         "section": section,
+        "sous_section": subsection,
         "version": doc["version"],
         "mots": count_words(body),
         "tokens": round(count_words(text) * 1.3),  # estimation, le vrai calcul viendra en FR-05
@@ -103,7 +108,84 @@ def chunk_section(doc: dict, cfg: dict) -> list[dict]:
     return chunks
 
 
-STRATEGIES = {"fixed": chunk_fixed, "section": chunk_section}
+SUBSECTION = r"(?<![\d.(])\b{no}\.(\d{{1,2}})\s+(?=[A-Z])"
+DECIMAL = re.compile(r"\d+\.\d+")
+
+
+def find_subsections(text: str, no: int) -> list[tuple[int, str]]:
+    """Position et numéro (ex. '5.1') des vrais titres de sous-section."""
+    found, last = [], 0
+    for m in re.finditer(SUBSECTION.format(no=no), text):
+        k = int(m.group(1))
+        if not (last < k <= last + 2):  # suite croissante, au plus un numéro sauté
+            continue
+        following = " ".join(text[m.end():m.end() + 80].split()[:3])
+        if DECIMAL.search(following):  # chiffres juste après : cellule de tableau
+            continue
+        prev = text[:m.start()].split()
+        if prev and DECIMAL.fullmatch(prev[-1]):  # nombre juste avant : cellule de tableau
+            continue
+        found.append((m.start(), f"{no}.{k}"))
+        last = k
+    return found
+
+
+def split_segments(text: str, no: int | None) -> list[tuple[str | None, str]]:
+    """Coupe une section aux sous-titres. Le texte avant le premier s'appelle 'intro'."""
+    marks = find_subsections(text, no) if no else []
+    if not marks:
+        return [(None, text)]
+    cuts = [0] + [pos for pos, _ in marks] + [len(text)]
+    labels = ["intro"] + [label for _, label in marks]
+    segments = []
+    for i, label in enumerate(labels):
+        body = text[cuts[i]:cuts[i + 1]].strip()
+        if body:
+            segments.append((label, body))
+    return segments
+
+
+def merge_small_labeled(items: list[list], min_words: int, hard_cap: int) -> list[list]:
+    """Comme merge_small, mais les morceaux fusionnés combinent leurs étiquettes."""
+    def join(a, b):
+        return a if a == b else f"{a}+{b}"
+
+    i = 0
+    while i < len(items):
+        if count_words(items[i][1]) < min_words and len(items) > 1:
+            if i > 0 and count_words(items[i - 1][1]) + count_words(items[i][1]) <= hard_cap:
+                items[i - 1] = [join(items[i - 1][0], items[i][0]), items[i - 1][1] + "\n" + items[i][1]]
+                del items[i]
+                continue
+            if i + 1 < len(items) and count_words(items[i][1]) + count_words(items[i + 1][1]) <= hard_cap:
+                items[i + 1] = [join(items[i][0], items[i + 1][0]), items[i][1] + "\n" + items[i + 1][1]]
+                del items[i]
+                continue
+        i += 1
+    return items
+
+
+def chunk_hierarchical(doc: dict, cfg: dict) -> list[dict]:
+    """Un morceau par sous-section (découpé si trop long), relié à sa section parente."""
+    chunks = []
+    for name, text in doc["sections"].items():
+        segments = split_segments(text, cfg["numeros_section"].get(name))
+        items = []
+        for label, seg in segments:
+            units = []
+            for block in (b.strip() for b in seg.split("\n") if b.strip()):
+                units.extend(explode(block, cfg["max_words"]))
+            for body in pack(units, cfg["max_words"]):
+                items.append([label, body])
+        items = merge_small_labeled(items, cfg["min_words"], cfg["hard_cap_words"])
+        for i, (label, body) in enumerate(items, start=1):
+            chunk = make_chunk(doc, name, i, body, with_context=True, subsection=label)
+            chunk["parent_id"] = f'{doc["doc_id"]}#{name}'
+            chunks.append(chunk)
+    return chunks
+
+
+STRATEGIES = {"fixed": chunk_fixed, "section": chunk_section, "hierarchical": chunk_hierarchical}
 
 
 def main(strategy: str) -> None:
