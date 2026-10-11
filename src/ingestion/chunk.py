@@ -41,6 +41,21 @@ def explode(block: str, max_words: int) -> list[str]:
             units.append(" ".join(words[i:i + max_words]))
     return pack(units, max_words, joiner=" ")
 
+def merge_small(chunks: list[str], min_words: int, hard_cap: int) -> list[str]:
+    """Fusionne les morceaux trop petits avec un voisin, sans dépasser hard_cap mots."""
+    i = 0
+    while i < len(chunks):
+        if count_words(chunks[i]) < min_words and len(chunks) > 1:
+            if i > 0 and count_words(chunks[i - 1]) + count_words(chunks[i]) <= hard_cap:
+                chunks[i - 1] = chunks[i - 1] + "\n" + chunks[i]
+                del chunks[i]
+                continue
+            if i + 1 < len(chunks) and count_words(chunks[i]) + count_words(chunks[i + 1]) <= hard_cap:
+                chunks[i + 1] = chunks[i] + "\n" + chunks[i + 1]
+                del chunks[i]
+                continue
+        i += 1
+    return chunks
 
 def make_chunk(doc: dict, section: str | None, index: int, body: str, with_context: bool) -> dict:
     text = body
@@ -80,7 +95,10 @@ def chunk_section(doc: dict, cfg: dict) -> list[dict]:
         units = []
         for block in (b.strip() for b in text.split("\n") if b.strip()):
             units.extend(explode(block, cfg["max_words"]))
-        for i, body in enumerate(pack(units, cfg["max_words"]), start=1):
+        bodies = pack(units, cfg["max_words"])
+        bodies = merge_small(bodies, cfg["min_words"], cfg["hard_cap_words"])
+
+        for i, body in enumerate(bodies, start=1):
             chunks.append(make_chunk(doc, name, i, body, with_context=True))
     return chunks
 
