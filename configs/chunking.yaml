@@ -1,0 +1,2 @@
+max_words: 300       # taille maximale d'un morceau (environ 390 jetons)
+overlap_words: 50    # chevauchement entre deux fenêtres (stratégie fixed uniquement)
