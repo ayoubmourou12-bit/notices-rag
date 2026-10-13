@@ -36,6 +36,7 @@ Pygments==2.21.0
 pywin32==312
 PyYAML==6.0.3
 qdrant-client==1.19.1
+rank-bm25==0.2.2
 regex==2026.9.29
 requests==2.34.2
 rich==15.0.0
