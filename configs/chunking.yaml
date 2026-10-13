@@ -1,7 +1,7 @@
-max_words: 300       # taille maximale d'un morceau (environ 390 jetons)
-overlap_words: 50    # chevauchement entre deux fenêtres (stratégie fixed uniquement)
-min_words: 60        # un morceau plus petit est fusionné avec un voisin
-hard_cap_words: 360  # taille maximale après fusion
+max_words: 180       # taille visée d'un morceau
+overlap_words: 30    # chevauchement entre deux fenêtres (stratégie fixed uniquement)
+min_words: 40        # un morceau plus petit est fusionné avec un voisin
+hard_cap_words: 220  # taille maximale après fusion
 numeros_section:    # numéro de chaque section dans le format officiel des notices
   indications_and_usage: 1
   dosage_and_administration: 2
