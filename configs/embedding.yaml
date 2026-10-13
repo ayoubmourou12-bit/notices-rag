@@ -1,0 +1,6 @@
+model: "intfloat/multilingual-e5-base"
+passage_prefix: "passage: "   # obligatoire pour e5 sur les textes indexés
+query_prefix: "query: "       # obligatoire pour e5 sur les questions
+batch_size: 16                # nombre de textes calculés à la fois
+max_tokens: 512               # limite du modèle
+qdrant_url: "http://localhost:6333"
