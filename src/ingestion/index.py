@@ -7,7 +7,9 @@ from pathlib import Path
 
 import yaml
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance, FieldCondition, Filter, FilterSelector, MatchAny, PointStruct, VectorParams,
+)
 from sentence_transformers import SentenceTransformer
 from transformers import AutoTokenizer
 
@@ -25,10 +27,17 @@ def point_id(chunk_id: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk_id))
 
 
-def main(strategy: str, config_path: str = "configs/embedding.yaml") -> None:
+def main(strategy: str, config_path: str = "configs/embedding.yaml",
+         only: set[str] | None = None) -> None:
+    """Indexe tous les morceaux (only=None) ou seulement ceux des notices listées."""
     cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
     lines = (CHUNKS / f"{strategy}.jsonl").read_text(encoding="utf-8").splitlines()
     rows = [json.loads(line) for line in lines]
+    if only is not None:
+        rows = [r for r in rows if r["doc_id"] in only]
+    if not rows:
+        print("aucun morceau à indexer")
+        return
 
     texts = [cfg["passage_prefix"] + r["text"] for r in rows]
 
@@ -46,9 +55,21 @@ def main(strategy: str, config_path: str = "configs/embedding.yaml") -> None:
 
     client = QdrantClient(url=cfg["qdrant_url"])
     name = collection_name(strategy, cfg["model"])
-    if client.collection_exists(name):
-        client.delete_collection(name)  # indexation complète : on repart de zéro
-    client.create_collection(name, vectors_config=VectorParams(size=dim, distance=Distance.COSINE))
+    vectors = VectorParams(size=dim, distance=Distance.COSINE)
+    if only is None:
+        if client.collection_exists(name):
+            client.delete_collection(name)  # indexation complète : on repart de zéro
+        client.create_collection(name, vectors_config=vectors)
+    else:
+        if not client.collection_exists(name):
+            client.create_collection(name, vectors_config=vectors)
+        # On supprime d'abord les anciens points de ces notices : aucun morceau périmé ne reste.
+        client.delete(
+            collection_name=name,
+            points_selector=FilterSelector(filter=Filter(must=[
+                FieldCondition(key="doc_id", match=MatchAny(any=sorted(only)))
+            ])),
+        )
 
     points = []
     for r, vec, n in zip(rows, embeddings, n_tokens):
@@ -72,7 +93,9 @@ def main(strategy: str, config_path: str = "configs/embedding.yaml") -> None:
 
     count = client.count(collection_name=name, exact=True).count
     truncated = sum(1 for p in points if p.payload["tronque"])
-    print(f"{name} : {count} points | dimension {dim} | morceaux tronques {truncated}")
+    n_docs = len({r["doc_id"] for r in rows})
+    print(f"{name} : {count} points au total | {len(points)} écrits pour {n_docs} notice(s) "
+          f"| dimension {dim} | morceaux tronques {truncated}")
 
 
 if __name__ == "__main__":

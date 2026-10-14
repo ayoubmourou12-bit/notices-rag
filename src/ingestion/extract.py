@@ -82,13 +82,15 @@ def drop_repeated_elements(parts: list[str], label: str) -> list[str]:
     return kept
 
 
-def main(config_path: str = "configs/sources.yaml") -> None:
+def main(config_path: str = "configs/sources.yaml", only: set[str] | None = None) -> None:
     cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
     sections_cfg = cfg["sections"]
     manifest = json.loads((RAW / "manifest.json").read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
 
     for doc_id, meta in manifest.items():
+        if only is not None and doc_id not in only:
+            continue
         rec = json.loads((RAW / f"{doc_id}.json").read_text(encoding="utf-8"))
         sections = {}
         for name, spec in sections_cfg.items():
