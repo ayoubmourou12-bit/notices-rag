@@ -61,3 +61,8 @@ typer==0.27.3
 typing-inspection==0.4.4
 typing_extensions==4.16.0
 urllib3==2.8.0
+fastapi==0.162.5
+langgraph==1.2.25
+prometheus-client==0.26.0
+ruff==0.17.6
+uvicorn==0.54.0

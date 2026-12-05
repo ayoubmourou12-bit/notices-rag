@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+jobs:
+  quality-and-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint with ruff
+        run: ruff check src tests airflow
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Run smoke evaluation (if corpus data present)
+        run: |
+          if [ -f data/chunks/section.jsonl ] && [ -f data/eval/golden_set.json ]; then
+            python -m src.evaluation.eval_rag --smoke
+          else
+            echo "Skipping smoke eval: DVC data/ artifacts not present in repo."
+          fi

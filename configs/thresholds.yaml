@@ -1,0 +1,22 @@
+# Seuils d'évaluation et règles de promotion (eval gate, §9.2 et §11.3)
+eval_gate:
+  min_recall_at_5: 0.85
+  min_mrr: 0.70
+  min_faithfulness: 0.85
+  min_valid_citations: 1.00     # 100 % des citations doivent pointer vers un chunk existant
+  min_refusal_precision: 0.90
+  max_over_refusal: 0.10
+  min_agent_pass_rate: 0.85
+  max_regression_delta: 0.02    # régression maximale tolérée par rapport à la production (2 pts)
+
+# Déclencheurs de réentraînement et réindexation (§11.2)
+retrain_triggers:
+  score_drop_threshold: 0.03    # baisse > 3 points par rapport à la production
+  min_feedback_samples: 20      # minimum de retours avant déclenchement
+  max_negative_feedback_rate: 0.30
+
+# Garde-fous de l'agent (§6.3, §10)
+agent:
+  max_steps: 6                  # limite anti-boucle (FR-23)
+  timeout_s: 45
+  rate_limit_rpm: 30            # requêtes par minute par client sur l'API

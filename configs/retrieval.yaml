@@ -1,0 +1,11 @@
+strategy: "section"             # stratégie de découpage par défaut (fixed, section, hierarchical)
+top_k_vector: 20                # candidats récupérés par recherche vectorielle (Qdrant)
+top_k_bm25: 20                  # candidats récupérés par recherche lexicale (BM25)
+rrf_k: 60                       # constante de lissage pour la fusion de rangs (RRF)
+top_k_candidates: 15            # passages conservés après RRF avant reranking
+top_k_final: 5                  # passages finaux transmis au générateur
+reranker_model: "BAAI/bge-reranker-v2-m3"
+use_reranker: true              # désactivable en environnement léger / CI
+min_relevance_score: 0.25       # seuil minimal pour accepter de répondre (FR-14)
+min_rrf_score: 0.01             # seuil minimal RRF si le reranker est désactivé
+min_bm25_score: 3.5             # seuil minimal BM25 en mode lexical seul

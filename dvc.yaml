@@ -1,0 +1,36 @@
+stages:
+  extract:
+    cmd: python -m src.ingestion.extract
+    deps:
+      - src/ingestion/extract.py
+      - configs/sources.yaml
+      - data/raw/manifest.json
+    outs:
+      - data/processed
+
+  chunk_section:
+    cmd: python -m src.ingestion.chunk section
+    deps:
+      - src/ingestion/chunk.py
+      - configs/chunking.yaml
+      - data/processed
+    outs:
+      - data/chunks/section.jsonl
+
+  bm25_section:
+    cmd: python -m src.ingestion.bm25 build section
+    deps:
+      - src/ingestion/bm25.py
+      - data/chunks/section.jsonl
+    outs:
+      - data/index/bm25_section.json
+
+  eval_rag:
+    cmd: python -m src.evaluation.eval_rag
+    deps:
+      - src/evaluation/eval_rag.py
+      - data/chunks/section.jsonl
+      - data/eval/golden_set.json
+    outs:
+      - data/eval/report.json
+      - data/eval/report.md

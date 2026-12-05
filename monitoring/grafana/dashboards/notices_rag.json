@@ -1,0 +1,47 @@
+{
+  "title": "notices-rag — Exploitation & Évaluation",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Latence p95 (/ask)",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(notices_rag_request_latency_seconds_bucket[5m])) by (le))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Taux de refus",
+      "targets": [
+        {
+          "expr": "sum(rate(notices_rag_requests_total{refused=\"true\"}[5m])) / sum(rate(notices_rag_requests_total[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Scores d'évaluation",
+      "targets": [
+        {
+          "expr": "notices_rag_eval_score"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Feedback utilisateurs (👍 vs 👎)",
+      "targets": [
+        {
+          "expr": "sum(rate(notices_rag_feedback_total[1h])) by (rating)"
+        }
+      ]
+    }
+  ]
+}
