@@ -68,15 +68,18 @@ class AgentState(TypedDict, total=False):
 
 
 def _known_drugs() -> dict[str, str]:
-    """Associe chaque nom (ou slug) connu dans configs/sources.yaml à son doc_id."""
+    """Associe chaque nom (ou variante française) de configs/sources.yaml à son doc_id."""
     cfg = yaml.safe_load(Path("configs/sources.yaml").read_text(encoding="utf-8"))
     mapping: dict[str, str] = {}
     for names in cfg.get("principes_actifs", {}).values():
         for name in names:
             slug = name.lower().replace(" ", "-")
+            first = name.lower().split()[0]
             mapping[slug] = slug
             mapping[name.lower()] = slug
-            mapping[name.lower().split()[0]] = slug
+            mapping[first] = slug
+            if not first.endswith("e"):
+                mapping[f"{first}e"] = slug
     return mapping
 
 
@@ -148,9 +151,11 @@ def build_agent_graph(
         q_low = q.lower()
         doc_id, merged_filters = _detect_doc_and_filters(q, state.get("filters"))
         dates = DATE_RE.findall(q)
-        need_meta = any(k in q_low for k in TEMPORAL_KEYWORDS)
         need_date = bool(dates) or any(
             k in q_low for k in ("combien de jours", "combien de mois", "depuis", "différence", "difference", "délai", "delai")
+        )
+        need_meta = any(k in q_low for k in TEMPORAL_KEYWORDS) and (
+            doc_id is not None or not need_date
         )
         # Si la question demande uniquement métadonnées/calcul sans contenu clinique, pas besoin de RAG.
         clinical_hints = any(h in q_low for h in SECTION_HINTS) or any(

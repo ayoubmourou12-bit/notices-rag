@@ -43,7 +43,11 @@ def rerank(
     else:
         model = get_reranker(model_name or cfg["reranker_model"])
         raw_scores = model.predict(pairs)
-        scores = [_sigmoid(float(s)) for s in raw_scores]
+        act_name = type(getattr(model, "activation_fn", None)).__name__
+        if act_name == "Sigmoid":
+            scores = [float(s) for s in raw_scores]
+        else:
+            scores = [_sigmoid(float(s)) for s in raw_scores]
 
     reranked = []
     for passage, score in zip(passages, scores):
