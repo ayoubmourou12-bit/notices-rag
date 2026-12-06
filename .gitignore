@@ -3,3 +3,4 @@
 .env
 __pycache__/
 *.pyc
+docs/commandes_test.md
